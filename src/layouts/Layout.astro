@@ -1,0 +1,12 @@
+---
+import '../styles/global.css';
+import { path } from '../lib/paths';
+interface Props { title?: string; description?: string; active?: string }
+const { title='Jiabin Wei — AI product manager & builder', description='Jiabin Wei builds AI products at the intersection of data, design, and human curiosity.', active='Home' } = Astro.props;
+---
+<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="description" content={description}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:type" content="website"/><link rel="icon" href={path('favicon.svg')} type="image/svg+xml"/><title>{title}</title></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header wrap"><a class="wordmark" href={path()} aria-label="Jiabin Wei home"><span class="monogram">JB</span></a><nav aria-label="Main navigation">{['Home','About','Projects'].map(item=><a class:list={{active:active===item}} aria-current={active===item?'page':undefined} href={path(item==='Home'?'':item.toLowerCase()+'/')}>{item}</a>)}</nav><a class="contact-link" href="mailto:wjbkuge@gmail.com">Let’s talk <span aria-hidden="true">↗</span></a></header>
+<main id="main"><slot/></main>
+<footer class="wrap footer"><div><a class="wordmark" href={path()}><span class="monogram">JB</span></a><p>Always curious. Always building.</p></div><div><a href="https://www.linkedin.com/in/jb-wei/">LinkedIn ↗</a><a href="https://github.com/EmilioMichael">GitHub ↗</a><a href="mailto:wjbkuge@gmail.com">Email ↗</a></div><small>© {new Date().getFullYear()} Jiabin Wei · New York</small></footer>
+</body></html>

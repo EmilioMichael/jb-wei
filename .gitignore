@@ -1,0 +1,12 @@
+/usr/
+/wordpress-backup.tar.gz
+/wordpress.sql
+node_modules/
+dist/
+.astro/
+.DS_Store
+.env
+.env.*
+!.env.example
+
+__pycache__/

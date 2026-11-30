@@ -1,0 +1,12 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { path } from '../lib/paths';
+interface Props { project: CollectionEntry<'projects'> }
+const { project } = Astro.props; const p=project.data;
+---
+<article class="project-card" data-project data-category={p.category} data-tags={JSON.stringify(p.tags)} data-search={`${p.title} ${p.description} ${p.tags.join(' ')}`.toLowerCase()}>
+<a class={`project-art art-${p.visual}`} href={path(`projects/${project.id}/`)} aria-label={`Explore ${p.title}`}>
+{p.cover ? <img src={path(p.cover)} alt={p.title} loading="lazy"/> : <div class="concept-art" aria-hidden="true"><span class="art-label">{p.category} / {p.title}</span>{p.visual==='city'?<><div class="map-lines"></div><span class="map-pin pin-one">◎</span><span class="map-pin pin-two">↗</span><strong>Every place<br/>has a story.</strong><span class="art-bottom">CITYSTORY · EXPLORE THE EVERYDAY</span></>:p.visual==='novus'?<><div class="orbit"></div><strong>Follow your<br/><em>curiosity.</em></strong><span class="art-bottom">NOVUS / A WORLD OF DISCOVERY</span></>:p.visual==='novel'?<><div class="paper"><span>CHAPTER ONE</span><strong>A story.<br/>A thousand<br/>possibilities.</strong><div class="paper-lines"></div></div><span class="art-bottom">NOVEL WORKFLOW</span></>:p.visual==='mind'?<><strong class="mind-title">mind<span>+</span></strong><span class="mind-note">Connect the dots.<br/>Make room for ideas.</span><span class="art-bottom">KNOWLEDGE, REIMAGINED</span></>:<><strong>Data meets<br/>the city.</strong><span class="art-bottom">RESEARCH / BUILT ENVIRONMENT</span></>}</div>}
+<span class="card-arrow" aria-hidden="true">↗</span></a>
+<div class="card-meta"><span>{p.category}</span><span>{p.year}</span></div><h3><a href={path(`projects/${project.id}/`)}>{p.title}</a></h3><p>{p.description}</p><div class="tags">{p.tags.map(tag=><span>{tag}</span>)}</div>
+</article>
