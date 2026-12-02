@@ -1,16 +1,74 @@
-<section class="chat" aria-labelledby="chat-title"><div class="chat-top"><span class="chat-avatar" aria-hidden="true">jb.</span><div><h2 id="chat-title">Ask JB</h2><p>My digital sidekick</p></div><span class="preview-badge">EARLY PREVIEW</span></div><div class="chat-messages" role="log" aria-live="polite" aria-label="Conversation"><div class="message assistant">Hey, I’m JB’s digital sidekick 👋<br/>Curious about what he builds, where he’s been, or how he works? Start here.</div></div><div class="suggestions"><button type="button">What has JB built?</button><button type="button">Tell me about his education</button></div><form class="chat-form"><label class="sr-only" for="chat-input">Your question for Ask JB</label><input id="chat-input" placeholder="What would you like to know?" maxlength="500" required autocomplete="off"/><button type="submit" aria-label="Send question">↑</button></form><p class="chat-note">Prepared answers from my résumé & projects. Live AI coming later.</p></section>
+---
+const endpoint = import.meta.env.PUBLIC_CHAT_API_URL?.trim() || '';
+---
+<section class="chat" aria-labelledby="chat-title" data-chat-endpoint={endpoint}>
+  <div class="chat-top"><span class="chat-avatar" aria-hidden="true">jb.</span><div><h2 id="chat-title">Ask JB</h2><p>My digital sidekick</p></div><span class="preview-badge">{endpoint ? 'AI SIDEKICK' : 'QUICK ANSWERS'}</span></div>
+  <div class="chat-messages" role="log" aria-live="polite" aria-label="Conversation"><div class="message assistant">Hey, I’m JB’s AI sidekick 👋<br/>Curious about what he builds, where he’s been, or how he works? Start here.</div></div>
+  <div class="suggestions"><button type="button">What has JB built?</button><button type="button">Tell me about his education</button></div>
+  <form class="chat-form"><label class="sr-only" for="chat-input">Your question for Ask JB</label><input id="chat-input" placeholder="What would you like to know?" maxlength="500" required autocomplete="off"/><button type="submit">Send</button></form>
+  <p class="chat-note">{endpoint ? 'AI answers from JB’s public notes; it can make mistakes. Messages are processed by Cloudflare. This site doesn’t save your chat.' : 'Prepared answers from JB’s résumé and projects. Live AI isn’t connected yet.'}</p>
+  <button type="button" class="chat-reset">Clear chat</button>
+</section>
+<style>
+  .message { white-space: pre-wrap; }
+  .chat-form button { width: auto; padding-inline: 1rem; }
+  .chat-reset { margin: 0 1.25rem 1rem; border: 0; background: none; text-decoration: underline; cursor: pointer; font: inherit; font-size: .875rem; color: inherit; }
+  button:disabled { opacity: .6; cursor: wait; }
+</style>
 <script>
 import { answerQuestion } from '../lib/knowledge';
 import { path } from '../lib/paths';
-const form=document.querySelector<HTMLFormElement>('.chat-form');
-const input=document.querySelector<HTMLInputElement>('#chat-input');
-const log=document.querySelector<HTMLElement>('.chat-messages');
-function ask(question:string){
- if(!question.trim()||!log||!input)return;
- const user=document.createElement('div');user.className='message user';user.textContent=question;log.append(user);
- const result=answerQuestion(question);const reply=document.createElement('div');reply.className='message assistant';reply.textContent=result.answer;
- const link=document.createElement('a');link.href=path(result.link);link.textContent=result.label+' ↗';reply.append(link);log.append(reply);log.scrollTop=log.scrollHeight;input.value='';
+const chat = document.querySelector<HTMLElement>('[data-chat-endpoint]');
+const endpoint = chat?.dataset.chatEndpoint || '';
+const form = chat?.querySelector<HTMLFormElement>('.chat-form');
+const input = chat?.querySelector<HTMLInputElement>('#chat-input');
+const log = chat?.querySelector<HTMLElement>('.chat-messages');
+const initial = log?.innerHTML || '';
+let history: { role: 'user' | 'assistant'; content: string }[] = [];
+let busy = false;
+function addMessage(content: string, role: string) {
+ const element = document.createElement('div'); element.className = 'message ' + role;
+ element.textContent = content; log?.append(element); return element;
 }
-form?.addEventListener('submit',event=>{event.preventDefault();ask(input?.value||'');});
-document.querySelectorAll<HTMLButtonElement>('.suggestions button').forEach(button=>button.addEventListener('click',()=>ask(button.textContent||'')));
+function addLink(element: HTMLElement, label: string, target: string) {
+ const link = document.createElement('a'); link.href = path(target); link.textContent = label; element.append(link);
+}
+async function ask(raw: string) {
+ const question = raw.trim().slice(0, 500);
+ if (!question || busy || !log || !input) return;
+ busy = true;
+ chat?.querySelectorAll<HTMLButtonElement>('button').forEach(button => button.disabled = true);
+ input.value = ''; addMessage(question, 'user');
+ const reply = addMessage('Thinking…', 'assistant');
+ log.scrollTop = log.scrollHeight;
+ let answer = '';
+ try {
+   if (!endpoint) throw new Error('Not configured');
+   const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({ messages: [...history.slice(-8), { role: 'user', content: question }] }), signal: AbortSignal.timeout(25000) });
+   if (!response.ok) throw new Error('Unavailable');
+   const result = await response.json();
+   if (typeof result.answer !== 'string' || !result.answer.trim()) throw new Error('Empty response');
+   answer = result.answer.slice(0, 2500); reply.textContent = answer;
+   if (Array.isArray(result.links)) result.links.slice(0, 3).forEach((link: { label: string; path: string }) => {
+     if (typeof link?.label === 'string' && typeof link.path === 'string' && /^projects\/[a-z0-9-]+\/$/.test(link.path)) addLink(reply, link.label, link.path);
+   });
+ } catch {
+   if (/\bremember this\b/i.test(question)) {
+     answer = 'Nothing has been saved. To make a lasting memory, JB can review this note and add it to agent/memories.md:\n\nUnverified memory draft — review before publishing\n' + question.replace(/remember this\s*:?/i, '').trim();
+     reply.textContent = answer;
+   } else {
+     const result = answerQuestion(question); answer = result.answer;
+     reply.textContent = (endpoint ? 'Live AI is unavailable right now. From JB’s prepared notes:\n\n' : '') + answer;
+     addLink(reply, result.label, result.link);
+   }
+ } finally {
+   history = [...history, { role: 'user' as const, content: question }, { role: 'assistant' as const, content: answer }].slice(-8);
+   busy = false; chat?.querySelectorAll<HTMLButtonElement>('button').forEach(button => button.disabled = false);
+   log.scrollTop = log.scrollHeight; input.focus();
+ }
+}
+form?.addEventListener('submit', event => { event.preventDefault(); void ask(input?.value || ''); });
+chat?.querySelectorAll<HTMLButtonElement>('.suggestions button').forEach(button => button.addEventListener('click', () => void ask(button.textContent || '')));
+chat?.querySelector('.chat-reset')?.addEventListener('click', () => { history = []; if (log) log.innerHTML = initial; input?.focus(); });
 </script>

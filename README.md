@@ -44,3 +44,32 @@ Selected WordPress content is now imported: Negoia (1882), SecurePix (1846), Dis
 The workflow builds on pushes to main. In repository Settings → Pages, select GitHub Actions as the source. The configured destination is https://emiliomichael.github.io/jb-wei/ . No deployment is performed merely by building locally.
 
 If changing the repository name or using a custom domain, update site/base in astro.config.mjs. All internal paths use the shared base-path helper.
+
+## Ask JB: Cloudflare AI, no database
+
+The chat uses one Cloudflare Worker with Workers AI (`@cf/meta/llama-3.1-8b-instruct-fp8-fast`). Keep the account on Workers Free to stay within the free allowance; exhausted quotas fall back to prepared answers. No database, chat archive, owner login, or automatic memory writes are included.
+
+### Deploy the agent
+
+1. Run `npm install`, then `npm run agent:login`. Complete Cloudflare's browser sign-in on your own device. Never copy credentials into this repository or chat.
+2. Run `npm run agent:check` and `npm run agent:deploy`. Wrangler prints a `https://jb-wei-agent.<your-subdomain>.workers.dev` URL.
+3. In GitHub repository **Settings → Secrets and variables → Actions → Variables**, create `PUBLIC_CHAT_API_URL` with that URL plus `/chat`. This is a public URL, not a secret. Re-run the Pages workflow so Astro embeds it.
+4. For local development, copy `.env.example` to `.env`, set the same URL, and restart `npm run dev`. Leave the value empty to use prepared answers. For local Worker development, run `npm run agent:dev` and use its `/chat` URL. AI binding calls may consume your Cloudflare allowance.
+
+Wrangler stores your local login outside this repository. The Worker accesses AI through its binding, without a browser API token. `.env*`, `.dev.vars*`, `.wrangler`, and generated knowledge are ignored. Never use a `PUBLIC_` variable for credentials. No Cloudflare deployment credentials are required in GitHub for this local-deployment workflow.
+
+### Personality and lasting knowledge
+
+- Edit `agent/personality.md` for voice, examples, and boundaries.
+- Edit `agent/about-jb.md` for approved résumé/background updates.
+- Add reviewed, dated public memories to `agent/memories.md`. Never add private information to these files or the public repository.
+- Published Markdown projects are read automatically by `npm run agent:prepare`. Drafts with `published: false` are excluded. Only selected public project fields and body text are included, not image metadata or WordPress IDs.
+- After any knowledge change, run **`npm run agent:deploy`** to refresh the Worker. Website-only deployment does not refresh the Worker's bundled knowledge. Redeploy the website as usual for project page changes.
+
+“Remember this” only produces an unverified draft for manual review. It is not a password or owner mode, and cannot save data. Anyone can request a draft. Conversations live only in page memory and reset on reload or Clear chat; the most recent four exchanges accompany a question. Messages are processed by Cloudflare and its service policies apply. We do not enable Worker request logs or store conversations ourselves.
+
+### Limits and verification
+
+`npm run test:agent` tests validation, CORS, context, rate limits, and provider failures. `npm run agent:check` validates the deploy bundle without publishing it. These checks do not certify real-model answer quality; test education, project follow-ups, unknown personal details, and memory drafts after deployment.
+
+The Worker accepts only configured origins, caps questions at 500 characters, bounds the request size/history and output, and uses Cloudflare rate limit bindings (10 requests/minute per IP and 60/minute overall per Cloudflare location). IP limits may affect visitors sharing a network. Limits are approximate, not a global spending cap; CORS is not authentication and cannot stop non-browser clients. The Cloudflare Free allowance remains the final quota boundary. Update ALLOWED_ORIGINS in worker/wrangler.jsonc if the website's origin changes. All retrieved knowledge is public; model instructions are not a privacy boundary.

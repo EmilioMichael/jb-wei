@@ -1,1 +1,29 @@
-{"name":"jb-wei","private":true,"type":"module","scripts":{"dev":"astro dev --host 127.0.0.1","build":"astro check && astro build","preview":"astro preview --host 127.0.0.1"},"dependencies":{"astro":"^7.4.13"},"devDependencies":{"@astrojs/check":"^0.9.4","node":"^22.23.5","typescript":"^5.9.3"}}
+{
+  "name": "jb-wei",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1",
+    "build": "astro check && astro build",
+    "preview": "astro preview --host 127.0.0.1",
+    "agent:prepare": "node scripts/build-agent.mjs",
+    "agent:dev": "npm run agent:prepare && wrangler dev --config worker/wrangler.jsonc",
+    "agent:login": "wrangler login",
+    "agent:deploy": "npm run agent:prepare && wrangler deploy --config worker/wrangler.jsonc",
+    "agent:check": "npm run agent:prepare && wrangler deploy --config worker/wrangler.jsonc --dry-run",
+    "test:agent": "node --test tests/agent.test.mjs"
+  },
+  "dependencies": {
+    "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "node": "^22.23.5",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.170.0",
+    "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "ws": "^8.23.0"
+  }
+}

@@ -10,3 +10,7 @@ dist/
 !.env.example
 
 __pycache__/
+.wrangler/
+.dev.vars
+.dev.vars.*
+/worker/generated/
