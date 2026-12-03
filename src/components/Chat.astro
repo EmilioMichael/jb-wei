@@ -2,19 +2,13 @@
 const endpoint = import.meta.env.PUBLIC_CHAT_API_URL?.trim() || '';
 ---
 <section class="chat" aria-labelledby="chat-title" data-chat-endpoint={endpoint}>
-  <div class="chat-top"><span class="chat-avatar" aria-hidden="true">jb.</span><div><h2 id="chat-title">Ask JB</h2><p>My digital sidekick</p></div><span class="preview-badge">{endpoint ? 'AI SIDEKICK' : 'QUICK ANSWERS'}</span></div>
-  <div class="chat-messages" role="log" aria-live="polite" aria-label="Conversation"><div class="message assistant">Hey, I’m JB’s AI sidekick 👋<br/>Curious about what he builds, where he’s been, or how he works? Start here.</div></div>
-  <div class="suggestions"><button type="button">What has JB built?</button><button type="button">Tell me about his education</button></div>
+  <div class="chat-top"><span class="chat-avatar" aria-hidden="true">jb.</span><div><h2 id="chat-title">Ask JB</h2><p>{endpoint ? 'Your guide to JB’s world' : 'A little introduction to JB'}</p></div><button type="button" class="chat-reset" aria-label="Clear conversation and start a new chat">Clear chat</button></div>
+  <div class="chat-messages" role="log" aria-live="polite" aria-label="Conversation"><div class="message assistant">Hey, I’m JB’s AI sidekick 👋<br/>Ask me about his projects, background, or what makes him tick.</div></div>
+  <div class="suggestions"><button type="button">What has JB built?</button><button type="button">His background</button></div>
   <form class="chat-form"><label class="sr-only" for="chat-input">Your question for Ask JB</label><input id="chat-input" placeholder="What would you like to know?" maxlength="500" required autocomplete="off"/><button type="submit">Send</button></form>
-  <p class="chat-note">{endpoint ? 'AI answers from JB’s public notes; it can make mistakes. Messages are processed by Cloudflare. This site doesn’t save your chat.' : 'Prepared answers from JB’s résumé and projects. Live AI isn’t connected yet.'}</p>
-  <button type="button" class="chat-reset">Clear chat</button>
+  <p class="chat-note">{endpoint ? 'AI, with a little JB. Answers may have mistakes. Chat isn’t saved.' : 'Prepared answers from JB’s résumé and projects. Live AI isn’t connected yet.'}</p>
 </section>
-<style>
-  .message { white-space: pre-wrap; }
-  .chat-form button { width: auto; padding-inline: 1rem; }
-  .chat-reset { margin: 0 1.25rem 1rem; border: 0; background: none; text-decoration: underline; cursor: pointer; font: inherit; font-size: .875rem; color: inherit; }
-  button:disabled { opacity: .6; cursor: wait; }
-</style>
+
 <script>
 import { answerQuestion } from '../lib/knowledge';
 import { path } from '../lib/paths';
@@ -31,7 +25,10 @@ function addMessage(content: string, role: string) {
  element.textContent = content; log?.append(element); return element;
 }
 function addLink(element: HTMLElement, label: string, target: string) {
- const link = document.createElement('a'); link.href = path(target); link.textContent = label; element.append(link);
+ const link = document.createElement('a'); link.href = path(target); link.textContent = label;
+ let links = element.querySelector<HTMLElement>('.message-links');
+ if (!links) { links = document.createElement('div'); links.className = 'message-links'; element.append(links); }
+ links.append(link);
 }
 async function ask(raw: string) {
  const question = raw.trim().slice(0, 500);
@@ -69,6 +66,6 @@ async function ask(raw: string) {
  }
 }
 form?.addEventListener('submit', event => { event.preventDefault(); void ask(input?.value || ''); });
-chat?.querySelectorAll<HTMLButtonElement>('.suggestions button').forEach(button => button.addEventListener('click', () => void ask(button.textContent || '')));
+chat?.querySelectorAll<HTMLButtonElement>('.suggestions button').forEach(button => button.addEventListener('click', () => void ask(button.textContent === 'His background' ? 'Tell me about his education and experience' : button.textContent || '')));
 chat?.querySelector('.chat-reset')?.addEventListener('click', () => { history = []; if (log) log.innerHTML = initial; input?.focus(); });
 </script>

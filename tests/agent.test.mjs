@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHandler } from '../worker/handler.mjs';
+import { createHandler, responseLinks } from '../worker/handler.mjs';
 const knowledge = { personality: 'Be honest.', profile: 'JB builds products.', memories: 'No memories.', projects: [
   {title: 'Citystory', description: 'City maps', tags: ['Maps'], path: 'projects/citystory/', body: 'Uses sourced stories.'}
 ] };
@@ -44,4 +44,18 @@ test('quota, rate limit, and empty model responses fail gracefully', async () =>
    const result=await handler.fetch(request(valid),env({AI})); assert.equal(result.status,503);
    assert.doesNotMatch(await result.text(),/private provider details/);
  }
+});
+
+test('general education answers do not inherit retrieved project links', async () => {
+ const result = await handler.fetch(request(valid), env({AI:{run:async()=>({response:'JB studied design engineering at Harvard.'})}}));
+ assert.deepEqual((await result.json()).links, []);
+});
+test('links follow answer mentions, including aliases and punctuation, without substring matches', () => {
+ const projects = [...knowledge.projects,
+   {title:'Novus',path:'projects/novus/'}, {title:'mind+',path:'projects/mind-plus/'}];
+ assert.deepEqual(responseLinks('NOVUS and CityWiki are examples. Novus again, plus mind+.', projects), [
+   {label:'Novus',path:'projects/novus/'}, {label:'Citystory',path:'projects/citystory/'},
+   {label:'mind+',path:'projects/mind-plus/'}]);
+ assert.deepEqual(responseLinks('A novelist with a mindful approach. Novuslike is not a project.', projects), []);
+ assert.deepEqual(responseLinks('Unknown project at https://example.com', projects), []);
 });

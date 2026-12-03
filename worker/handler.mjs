@@ -1,4 +1,19 @@
 const MODEL = '@cf/meta/llama-3.1-8b-instruct-fp8-fast';
+// Only link known projects named in the answer, in order of first mention.
+// URLs always come from our public catalog, never from model-generated text.
+export function responseLinks(answer, projects) {
+  const aliases = { 'projects/citystory/': ['CityWiki'] };
+  return projects.map(project => {
+    const names = [project.title, ...(aliases[project.path] || [])];
+    const positions = names.map(name => {
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const match = new RegExp(`(?:^|[^\\p{L}\\p{N}])(${escaped})(?=$|[^\\p{L}\\p{N}])`, 'iu').exec(answer);
+      return match ? match.index : -1;
+    }).filter(position => position >= 0);
+    return { project, position: positions.length ? Math.min(...positions) : -1 };
+  }).filter(item => item.position >= 0).sort((a, b) => a.position - b.position).slice(0, 3)
+    .map(({project}) => ({label: project.title, path: project.path}));
+}
 export function createHandler(knowledge) {
   return { async fetch(request, env) {
     const origin = request.headers.get('Origin');
@@ -51,7 +66,8 @@ export function createHandler(knowledge) {
         { role: 'system', content: knowledge.personality + '\n\nPUBLIC KNOWLEDGE:\n' + context }, ...messages
       ], max_tokens: 400, temperature: 0.65 });
       if (typeof result?.response !== 'string' || !result.response.trim()) throw new Error('Empty reply');
-      return reply({ answer: result.response.slice(0, 2500), links: ranked.map(({project}) => ({ label: project.title, path: project.path })) });
+      const answer = result.response.slice(0, 2500);
+      return reply({ answer, links: responseLinks(answer, knowledge.projects) });
     } catch { return reply({ error: 'AI temporarily unavailable' }, 503); }
   }};
 }
